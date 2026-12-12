@@ -1,0 +1,229 @@
+"use client";
+
+import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase/client";
+import type { CharacterStats, Purchase, Quest, QuestCategory, RewardItem } from "@/types/game";
+
+interface GameContextValue {
+  quests: Quest[];
+  stats: CharacterStats;
+  shopItems: RewardItem[];
+  purchases: Purchase[];
+  loading: boolean;
+  supabaseConnected: boolean;
+  addQuest: (title: string, category: QuestCategory, rewardCoins: number) => Promise<void>;
+  toggleQuest: (id: string) => Promise<void>;
+  deleteQuest: (id: string) => Promise<void>;
+  buyItem: (item: RewardItem) => Promise<{ ok: boolean; message: string }>;
+}
+
+const DEFAULT_STATS: CharacterStats = {
+  id: 1,
+  name: "치이카와",
+  coins: 120,
+  weeding_exp: 35,
+  subjugation_exp: 20,
+  weeding_rank: "제초 5급",
+  subjugation_rank: "토벌 초보",
+};
+
+const DEFAULT_QUESTS: Quest[] = [
+  {
+    id: "q-1",
+    title: "책상 위 잡초(쓰레기) 정리하기",
+    category: "weeding",
+    reward_coins: 15,
+    is_completed: false,
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "q-2",
+    title: "오늘의 알고리즘 1문제 토벌",
+    category: "subjugation",
+    reward_coins: 30,
+    is_completed: false,
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "q-3",
+    title: "물 1L 마시기",
+    category: "weeding",
+    reward_coins: 10,
+    is_completed: true,
+    created_at: new Date().toISOString(),
+  },
+];
+
+const DEFAULT_SHOP_ITEMS: RewardItem[] = [
+  { id: "i-1", name: "챠루메라 라면", description: "하치와레가 좋아하는 따뜻한 간장 라면", price: 50, emoji: "🍜", category: "snack" },
+  { id: "i-2", name: "거대 푸딩", description: "열심히 일한 뒤 먹는 달콤한 보수", price: 80, emoji: "🍮", category: "snack" },
+  { id: "i-3", name: "하얀 토벌봉", description: "토벌 효율이 올라가는 기분이 드는 무기", price: 150, emoji: "🪄", category: "gear" },
+  { id: "i-4", name: "파자마 파티 세트", description: "포근한 밤을 위한 파자마", price: 200, emoji: "🛏️", category: "outfit" },
+];
+
+const GameContext = createContext<GameContextValue | null>(null);
+
+function computeRank(exp: number, prefix: string): string {
+  if (exp >= 200) return `${prefix} 1급`;
+  if (exp >= 120) return `${prefix} 2급`;
+  if (exp >= 70) return `${prefix} 3급`;
+  if (exp >= 40) return `${prefix} 4급`;
+  return `${prefix} 5급`;
+}
+
+export function GameProvider({ children }: { children: React.ReactNode }) {
+  const [quests, setQuests] = useState<Quest[]>(DEFAULT_QUESTS);
+  const [stats, setStats] = useState<CharacterStats>(DEFAULT_STATS);
+  const [shopItems, setShopItems] = useState<RewardItem[]>(DEFAULT_SHOP_ITEMS);
+  const [purchases, setPurchases] = useState<Purchase[]>([]);
+  const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
+
+  useEffect(() => {
+    if (!supabase) return;
+
+    async function loadFromSupabase() {
+      try {
+        const [qRes, sRes, iRes, pRes] = await Promise.all([
+          supabase!.from("quests").select("*").order("created_at", { ascending: false }),
+          supabase!.from("character_stats").select("*").eq("id", 1).single(),
+          supabase!.from("reward_items").select("*").order("price", { ascending: true }),
+          supabase!.from("purchases").select("*").order("purchased_at", { ascending: false }),
+        ]);
+
+        if (qRes.data && qRes.data.length > 0) setQuests(qRes.data as Quest[]);
+        if (sRes.data) setStats(sRes.data as CharacterStats);
+        if (iRes.data && iRes.data.length > 0) setShopItems(iRes.data as RewardItem[]);
+        if (pRes.data) setPurchases(pRes.data as Purchase[]);
+      } catch (err) {
+        console.error("Supabase load failed, using fallback data:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadFromSupabase();
+  }, []);
+
+  const addQuest = useCallback(async (title: string, category: QuestCategory, rewardCoins: number) => {
+    const newQuest: Quest = {
+      id: crypto.randomUUID(),
+      title,
+      category,
+      reward_coins: rewardCoins,
+      is_completed: false,
+      created_at: new Date().toISOString(),
+    };
+    setQuests((prev) => [newQuest, ...prev]);
+
+    if (supabase) {
+      const { data, error } = await supabase
+        .from("quests")
+        .insert({ title, category, reward_coins: rewardCoins, is_completed: false })
+        .select()
+        .single();
+      if (!error && data) {
+        setQuests((prev) => prev.map((q) => (q.id === newQuest.id ? (data as Quest) : q)));
+      }
+    }
+  }, []);
+
+  const toggleQuest = useCallback(async (id: string) => {
+    const target = quests.find((q) => q.id === id);
+    if (!target) return;
+
+    const nextCompleted = !target.is_completed;
+    const deltaCoins = nextCompleted ? target.reward_coins : -target.reward_coins;
+    const deltaExp = nextCompleted ? 10 : -10;
+
+    setQuests((prev) => prev.map((q) => (q.id === id ? { ...q, is_completed: nextCompleted } : q)));
+
+    const nextStats: CharacterStats = {
+      ...stats,
+      coins: Math.max(0, stats.coins + deltaCoins),
+      weeding_exp: target.category === "weeding" ? Math.max(0, stats.weeding_exp + deltaExp) : stats.weeding_exp,
+      subjugation_exp: target.category === "subjugation" ? Math.max(0, stats.subjugation_exp + deltaExp) : stats.subjugation_exp,
+    };
+    nextStats.weeding_rank = computeRank(nextStats.weeding_exp, "제초");
+    nextStats.subjugation_rank = computeRank(nextStats.subjugation_exp, "토벌");
+    setStats(nextStats);
+
+    if (supabase) {
+      await Promise.all([
+        supabase.from("quests").update({ is_completed: nextCompleted }).eq("id", id),
+        supabase
+          .from("character_stats")
+          .update({
+            coins: nextStats.coins,
+            weeding_exp: nextStats.weeding_exp,
+            subjugation_exp: nextStats.subjugation_exp,
+            weeding_rank: nextStats.weeding_rank,
+            subjugation_rank: nextStats.subjugation_rank,
+          })
+          .eq("id", 1),
+      ]);
+    }
+  }, [quests, stats]);
+
+  const deleteQuest = useCallback(async (id: string) => {
+    setQuests((prev) => prev.filter((q) => q.id !== id));
+    if (supabase) {
+      await supabase.from("quests").delete().eq("id", id);
+    }
+  }, []);
+
+  const buyItem = useCallback(async (item: RewardItem): Promise<{ ok: boolean; message: string }> => {
+    if (stats.coins < item.price) {
+      return { ok: false, message: "보유 코인이 부족해요! 제초나 토벌을 더 해볼까요?" };
+    }
+
+    const nextCoins = stats.coins - item.price;
+    const newPurchase: Purchase = {
+      id: crypto.randomUUID(),
+      item_id: item.id,
+      item_name: item.name,
+      price: item.price,
+      purchased_at: new Date().toISOString(),
+    };
+
+    setStats((prev) => ({ ...prev, coins: nextCoins }));
+    setPurchases((prev) => [newPurchase, ...prev]);
+
+    if (supabase) {
+      await Promise.all([
+        supabase.from("character_stats").update({ coins: nextCoins }).eq("id", 1),
+        supabase.from("purchases").insert({
+          item_id: item.id,
+          item_name: item.name,
+          price: item.price,
+        }),
+      ]);
+    }
+
+    return { ok: true, message: `${item.emoji} ${item.name} 구매 완료!` };
+  }, [stats.coins]);
+
+  return (
+    <GameContext.Provider
+      value={{
+        quests,
+        stats,
+        shopItems,
+        purchases,
+        loading,
+        supabaseConnected: isSupabaseConfigured,
+        addQuest,
+        toggleQuest,
+        deleteQuest,
+        buyItem,
+      }}
+    >
+      {children}
+    </GameContext.Provider>
+  );
+}
+
+export function useGame() {
+  const ctx = useContext(GameContext);
+  if (!ctx) throw new Error("useGame must be used within GameProvider");
+  return ctx;
+}
