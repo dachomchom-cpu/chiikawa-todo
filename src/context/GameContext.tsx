@@ -71,6 +71,35 @@ function computeRank(exp: number, prefix: string): string {
   return `${prefix} 5급`;
 }
 
+const STORAGE_KEY = "chiikawa-todo-local-state-v1";
+
+function loadLocalState(): {
+  quests?: Quest[];
+  stats?: CharacterStats;
+  purchases?: Purchase[];
+} | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveLocalState(state: {
+  quests: Quest[];
+  stats: CharacterStats;
+  purchases: Purchase[];
+}) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota or private mode errors
+  }
+}
+
 export function GameProvider({ children }: { children: React.ReactNode }) {
   const [quests, setQuests] = useState<Quest[]>(DEFAULT_QUESTS);
   const [stats, setStats] = useState<CharacterStats>(DEFAULT_STATS);
@@ -79,7 +108,16 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase) {
+      const saved = loadLocalState();
+      if (saved) {
+        if (saved.quests) setQuests(saved.quests);
+        if (saved.stats) setStats(saved.stats);
+        if (saved.purchases) setPurchases(saved.purchases);
+      }
+      setLoading(false);
+      return;
+    }
 
     async function loadFromSupabase() {
       try {
@@ -90,10 +128,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
           supabase!.from("purchases").select("*").order("purchased_at", { ascending: false }),
         ]);
 
-        if (qRes.data && qRes.data.length > 0) setQuests(qRes.data as Quest[]);
-        if (sRes.data) setStats(sRes.data as CharacterStats);
-        if (iRes.data && iRes.data.length > 0) setShopItems(iRes.data as RewardItem[]);
-        if (pRes.data) setPurchases(pRes.data as Purchase[]);
+        if (!qRes.error && qRes.data) setQuests(qRes.data as Quest[]);
+        if (!sRes.error && sRes.data) setStats(sRes.data as CharacterStats);
+        if (!iRes.error && iRes.data && iRes.data.length > 0) setShopItems(iRes.data as RewardItem[]);
+        if (!pRes.error && pRes.data) setPurchases(pRes.data as Purchase[]);
       } catch (err) {
         console.error("Supabase load failed, using fallback data:", err);
       } finally {
@@ -103,6 +141,11 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
 
     loadFromSupabase();
   }, []);
+
+  useEffect(() => {
+    if (supabase || loading) return;
+    saveLocalState({ quests, stats, purchases });
+  }, [quests, stats, purchases, loading]);
 
   const addQuest = useCallback(async (title: string, category: QuestCategory, rewardCoins: number) => {
     const newQuest: Quest = {
@@ -121,7 +164,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         .insert({ title, category, reward_coins: rewardCoins, is_completed: false })
         .select()
         .single();
-      if (!error && data) {
+      if (error) {
+        console.error("Failed to add quest:", error);
+        setQuests((prev) => prev.filter((q) => q.id !== newQuest.id));
+      } else if (data) {
         setQuests((prev) => prev.map((q) => (q.id === newQuest.id ? (data as Quest) : q)));
       }
     }
@@ -134,6 +180,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     const nextCompleted = !target.is_completed;
     const deltaCoins = nextCompleted ? target.reward_coins : -target.reward_coins;
     const deltaExp = nextCompleted ? 10 : -10;
+
+    const prevQuests = quests;
+    const prevStats = stats;
 
     setQuests((prev) => prev.map((q) => (q.id === id ? { ...q, is_completed: nextCompleted } : q)));
 
@@ -148,7 +197,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     setStats(nextStats);
 
     if (supabase) {
-      await Promise.all([
+      const [qUpdate, sUpdate] = await Promise.all([
         supabase.from("quests").update({ is_completed: nextCompleted }).eq("id", id),
         supabase
           .from("character_stats")
@@ -161,15 +210,25 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
           })
           .eq("id", 1),
       ]);
+      if (qUpdate.error || sUpdate.error) {
+        console.error("Failed to toggle quest:", qUpdate.error || sUpdate.error);
+        setQuests(prevQuests);
+        setStats(prevStats);
+      }
     }
   }, [quests, stats]);
 
   const deleteQuest = useCallback(async (id: string) => {
+    const prevQuests = quests;
     setQuests((prev) => prev.filter((q) => q.id !== id));
     if (supabase) {
-      await supabase.from("quests").delete().eq("id", id);
+      const { error } = await supabase.from("quests").delete().eq("id", id);
+      if (error) {
+        console.error("Failed to delete quest:", error);
+        setQuests(prevQuests);
+      }
     }
-  }, []);
+  }, [quests]);
 
   const buyItem = useCallback(async (item: RewardItem): Promise<{ ok: boolean; message: string }> => {
     if (stats.coins < item.price) {
@@ -185,11 +244,14 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       purchased_at: new Date().toISOString(),
     };
 
+    const prevStats = stats;
+    const prevPurchases = purchases;
+
     setStats((prev) => ({ ...prev, coins: nextCoins }));
     setPurchases((prev) => [newPurchase, ...prev]);
 
     if (supabase) {
-      await Promise.all([
+      const [sUpdate, pInsert] = await Promise.all([
         supabase.from("character_stats").update({ coins: nextCoins }).eq("id", 1),
         supabase.from("purchases").insert({
           item_id: item.id,
@@ -197,10 +259,16 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
           price: item.price,
         }),
       ]);
+      if (sUpdate.error || pInsert.error) {
+        console.error("Failed to buy item:", sUpdate.error || pInsert.error);
+        setStats(prevStats);
+        setPurchases(prevPurchases);
+        return { ok: false, message: "구매 처리 중 오류가 발생했어요. 다시 시도해 주세요." };
+      }
     }
 
     return { ok: true, message: `${item.emoji} ${item.name} 구매 완료!` };
-  }, [stats.coins]);
+  }, [stats, purchases]);
 
   return (
     <GameContext.Provider

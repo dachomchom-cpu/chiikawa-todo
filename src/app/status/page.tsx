@@ -2,6 +2,20 @@
 
 import { useGame } from "@/context/GameContext";
 
+const RANK_THRESHOLDS = [0, 40, 70, 120, 200];
+
+function getRankProgress(exp: number): number {
+  if (exp >= 200) return 100;
+  for (let i = 0; i < RANK_THRESHOLDS.length - 1; i++) {
+    const min = RANK_THRESHOLDS[i];
+    const max = RANK_THRESHOLDS[i + 1];
+    if (exp < max) {
+      return Math.max(8, Math.round(((exp - min) / (max - min)) * 100));
+    }
+  }
+  return 100;
+}
+
 export default function StatusPage() {
   const { stats, quests } = useGame();
   const completedWeeding = quests.filter((q) => q.category === "weeding" && q.is_completed).length;
@@ -35,7 +49,7 @@ export default function StatusPage() {
           <div className="w-full h-3.5 bg-[var(--surface-low)] rounded-full border-2 border-[var(--ink-border)] overflow-hidden">
             <div
               className="h-full bg-[var(--weeding)] transition-all"
-              style={{ width: `${Math.min(100, (stats.weeding_exp % 100) || 15)}%` }}
+              style={{ width: `${getRankProgress(stats.weeding_exp)}%` }}
             />
           </div>
           <div className="flex justify-between text-xs text-[var(--outline)] font-mono">
@@ -54,7 +68,7 @@ export default function StatusPage() {
           <div className="w-full h-3.5 bg-[var(--surface-low)] rounded-full border-2 border-[var(--ink-border)] overflow-hidden">
             <div
               className="h-full bg-[var(--subjugation)] transition-all"
-              style={{ width: `${Math.min(100, (stats.subjugation_exp % 100) || 15)}%` }}
+              style={{ width: `${getRankProgress(stats.subjugation_exp)}%` }}
             />
           </div>
           <div className="flex justify-between text-xs text-[var(--outline)] font-mono">
