@@ -15,7 +15,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { stats, supabaseConnected } = useGame();
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[var(--background)] text-[var(--foreground)]">
+    <div className="min-h-screen flex flex-col md:flex-row bg-[var(--background)] text-[var(--foreground)] overflow-x-hidden">
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-[var(--surface-low)] border-r-2 border-[var(--ink-border)] p-5 justify-between">
         <div className="space-y-6">
@@ -89,7 +89,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 md:pl-64 pb-24 md:pb-10">
+      <main className="flex-1 min-w-0 w-full md:pl-64 pb-24 md:pb-10">
         <div className="max-w-4xl mx-auto p-4 sm:p-6 md:p-8">{children}</div>
       </main>
 

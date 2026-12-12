@@ -54,20 +54,20 @@ export default function DashboardPage() {
       </section>
 
       {/* Add Quest Form */}
-      <section className="kusa-card p-4 sm:p-5">
+      <section className="kusa-card p-4 sm:p-5 bg-sky-100">
         <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="새로운 제초 또는 토벌 할 일을 입력하세요..."
-            className="flex-1 px-4 py-2.5 rounded-xl border-2 border-[var(--ink-border)] bg-[var(--surface-low)] focus:outline-none focus:bg-white text-sm"
+            className="w-full min-w-0 flex-1 px-4 py-2.5 rounded-xl border-2 border-[var(--ink-border)] bg-[var(--surface-low)] focus:outline-none focus:bg-white text-sm"
           />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap sm:flex-nowrap gap-2">
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as QuestCategory)}
-              className="px-3 py-2.5 rounded-xl border-2 border-[var(--ink-border)] bg-[var(--surface-bright)] text-sm font-medium"
+              className="flex-1 sm:flex-none min-w-0 px-3 py-2.5 rounded-xl border-2 border-[var(--ink-border)] bg-[var(--surface-bright)] text-sm font-medium"
             >
               <option value="weeding">🌱 제초</option>
               <option value="subjugation">⚔️ 토벌</option>
@@ -75,7 +75,7 @@ export default function DashboardPage() {
             <select
               value={rewardCoins}
               onChange={(e) => setRewardCoins(Number(e.target.value))}
-              className="px-3 py-2.5 rounded-xl border-2 border-[var(--ink-border)] bg-[var(--surface-bright)] text-sm font-mono font-bold"
+              className="flex-1 sm:flex-none min-w-0 px-3 py-2.5 rounded-xl border-2 border-[var(--ink-border)] bg-[var(--surface-bright)] text-sm font-mono font-bold"
             >
               <option value={10}>+10 🪙</option>
               <option value={15}>+15 🪙</option>
@@ -84,7 +84,7 @@ export default function DashboardPage() {
             </select>
             <button
               type="submit"
-              className="kusa-btn px-5 py-2.5 bg-[var(--primary)] text-white font-bold text-sm whitespace-nowrap cursor-pointer"
+              className="kusa-btn w-full sm:w-auto px-5 py-2.5 bg-blue-500 hover:bg-blue-600 text-white font-bold text-sm whitespace-nowrap cursor-pointer"
             >
               추가
             </button>
