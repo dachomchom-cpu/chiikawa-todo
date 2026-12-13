@@ -2,15 +2,17 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase/client";
-import type { CharacterStats, Purchase, Quest, QuestCategory, RewardItem } from "@/types/game";
+import { CHARACTERS, type CharacterId, type CharacterStats, type Purchase, type Quest, type QuestCategory, type RewardItem } from "@/types/game";
 
 interface GameContextValue {
   quests: Quest[];
   stats: CharacterStats;
+  characterId: CharacterId;
   shopItems: RewardItem[];
   purchases: Purchase[];
   loading: boolean;
   supabaseConnected: boolean;
+  selectCharacter: (id: CharacterId) => void;
   addQuest: (title: string, category: QuestCategory, rewardCoins: number) => Promise<void>;
   toggleQuest: (id: string) => Promise<void>;
   deleteQuest: (id: string) => Promise<void>;
@@ -103,9 +105,35 @@ function saveLocalState(state: {
 export function GameProvider({ children }: { children: React.ReactNode }) {
   const [quests, setQuests] = useState<Quest[]>(DEFAULT_QUESTS);
   const [stats, setStats] = useState<CharacterStats>(DEFAULT_STATS);
+  const [characterId, setCharacterId] = useState<CharacterId>("chiikawa");
   const [shopItems, setShopItems] = useState<RewardItem[]>(DEFAULT_SHOP_ITEMS);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const savedChar = window.localStorage.getItem("chiikawa-todo-character-v1") as CharacterId | null;
+      if (savedChar && savedChar in CHARACTERS) {
+        setCharacterId(savedChar);
+        setStats((prev) => ({ ...prev, name: CHARACTERS[savedChar].name }));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const selectCharacter = useCallback((id: CharacterId) => {
+    setCharacterId(id);
+    setStats((prev) => ({ ...prev, name: CHARACTERS[id].name }));
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem("chiikawa-todo-character-v1", id);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, []);
 
   useEffect(() => {
     if (!supabase) {
@@ -275,10 +303,12 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       value={{
         quests,
         stats,
+        characterId,
         shopItems,
         purchases,
         loading,
         supabaseConnected: isSupabaseConfigured,
+        selectCharacter,
         addQuest,
         toggleQuest,
         deleteQuest,

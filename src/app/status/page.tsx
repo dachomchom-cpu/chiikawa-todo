@@ -1,6 +1,7 @@
 "use client";
 
 import { useGame } from "@/context/GameContext";
+import { CHARACTERS, type CharacterId } from "@/types/game";
 
 const RANK_THRESHOLDS = [0, 40, 70, 120, 200];
 
@@ -17,24 +18,63 @@ function getRankProgress(exp: number): number {
 }
 
 export default function StatusPage() {
-  const { stats, quests } = useGame();
+  const { stats, quests, characterId, selectCharacter } = useGame();
+  const currentCharacter = CHARACTERS[characterId];
   const completedWeeding = quests.filter((q) => q.category === "weeding" && q.is_completed).length;
   const completedSubjugation = quests.filter((q) => q.category === "subjugation" && q.is_completed).length;
 
   return (
     <div className="space-y-6">
       <section className="kusa-card p-6 bg-[var(--surface-variant)] flex flex-col sm:flex-row items-center gap-6">
-        <div className="w-24 h-24 rounded-2xl bg-[var(--surface-bright)] border-2 border-[var(--ink-border)] shadow-[0_3px_0_0_#3B2B23] flex items-center justify-center text-5xl shrink-0">
-          🐹
+        <div className="w-24 h-24 rounded-2xl bg-[var(--surface-bright)] border-2 border-[var(--ink-border)] shadow-[0_3px_0_0_#3B2B23] flex items-center justify-center p-2 shrink-0">
+          <img
+            src={currentCharacter.image}
+            alt={currentCharacter.name}
+            className="w-full h-full object-contain"
+          />
         </div>
         <div className="text-center sm:text-left space-y-2">
           <div className="inline-block text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-[var(--secondary-container)] border border-[var(--ink-border)]">
             CHARACTER STATUS
           </div>
-          <h2 className="font-display text-2xl sm:text-3xl font-bold">{stats.name}</h2>
+          <h2 className="font-display text-2xl sm:text-3xl font-bold">{currentCharacter.name}</h2>
           <p className="text-sm bg-[var(--surface-bright)] px-3.5 py-2 rounded-xl border-2 border-[var(--ink-border)] inline-block">
-            &ldquo;오늘도 열심히 제초하고 보수 모으자...!&rdquo;
+            &ldquo;{currentCharacter.quote}&rdquo;
           </p>
+        </div>
+      </section>
+
+      <section className="kusa-card p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="font-display font-bold text-base">캐릭터 선택</h3>
+          <span className="text-xs text-[var(--outline)]">함께 노동할 캐릭터를 골라보세요</span>
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          {(Object.keys(CHARACTERS) as CharacterId[]).map((id) => {
+            const char = CHARACTERS[id];
+            const isSelected = id === characterId;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => selectCharacter(id)}
+                className={`flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all cursor-pointer ${
+                  isSelected
+                    ? "bg-[var(--secondary-container)] border-[var(--ink-border)] shadow-[0_3px_0_0_#3B2B23] -translate-y-0.5"
+                    : "bg-[var(--surface-bright)] border-[var(--outline-variant)] hover:border-[var(--ink-border)]"
+                }`}
+              >
+                <div className="w-16 h-16 flex items-center justify-center">
+                  <img
+                    src={char.image}
+                    alt={char.name}
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+                <span className="font-display font-bold text-sm">{char.name}</span>
+              </button>
+            );
+          })}
         </div>
       </section>
 

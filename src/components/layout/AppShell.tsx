@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useGame } from "@/context/GameContext";
+import { CHARACTERS } from "@/types/game";
 
 const NAV_ITEMS = [
   { href: "/", label: "노동 일지", shortLabel: "일지", icon: "🌱" },
@@ -12,7 +13,8 @@ const NAV_ITEMS = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { stats, supabaseConnected } = useGame();
+  const { stats, characterId, supabaseConnected } = useGame();
+  const currentCharacter = CHARACTERS[characterId];
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[var(--background)] text-[var(--foreground)] overflow-x-hidden">
@@ -20,14 +22,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-[var(--surface-low)] border-r-2 border-[var(--ink-border)] p-5 justify-between">
         <div className="space-y-6">
           <div className="flex items-center gap-3 pb-4 border-b-2 border-[var(--outline-variant)]">
-            <div className="w-11 h-11 rounded-xl bg-[var(--primary)] text-white flex items-center justify-center text-xl border-2 border-[var(--ink-border)] shadow-[0_2px_0_0_#3B2B23]">
-              🌿
+            <div className="w-11 h-11 rounded-xl bg-[var(--surface-bright)] flex items-center justify-center p-1 border-2 border-[var(--ink-border)] shadow-[0_2px_0_0_#3B2B23] shrink-0">
+              <img
+                src={currentCharacter.image}
+                alt={currentCharacter.name}
+                className="w-full h-full object-contain"
+              />
             </div>
             <div>
               <h1 className="font-display font-bold text-lg tracking-tight leading-none">
                 KUSA LABOR
               </h1>
-              <p className="text-xs text-[var(--outline)] mt-1">오늘의 노동 일지</p>
+              <p className="text-xs text-[var(--outline)] mt-1">{currentCharacter.name}의 노동 일지</p>
             </div>
           </div>
 
@@ -76,10 +82,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Mobile Top Header */}
-      <header className="md:hidden sticky top-0 z-20 bg-[var(--surface-low)]/95 backdrop-blur border-b-2 border-[var(--ink-border)] px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="text-xl">🌿</span>
-          <span className="font-display font-bold text-base">KUSA LABOR</span>
+      <header className="md:hidden sticky top-0 z-20 bg-[var(--surface-low)]/95 backdrop-blur border-b-2 border-[var(--ink-border)] px-4 py-2.5 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-[var(--secondary-container)] flex items-center justify-center p-1 border-2 border-[var(--ink-border)] shadow-[0_2px_0_0_#3B2B23] shrink-0">
+            <img
+              src={currentCharacter.image}
+              alt={currentCharacter.name}
+              className="w-full h-full object-contain"
+            />
+          </div>
+          <div>
+            <span className="font-display font-extrabold text-base tracking-tight block leading-none">
+              KUSA LABOR
+            </span>
+            <span className="text-[11px] font-bold text-[var(--primary)]">
+              {currentCharacter.name}
+            </span>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <span className="font-mono font-bold text-sm px-2.5 py-1 rounded-full bg-[var(--secondary-container)] border-2 border-[var(--ink-border)]">
