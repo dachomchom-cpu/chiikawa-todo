@@ -1,4 +1,4 @@
-export type QuestCategory = "weeding" | "subjugation";
+export type QuestCategory = "weeding" | "subjugation" | "pest_control";
 
 export interface Quest {
   id: string;

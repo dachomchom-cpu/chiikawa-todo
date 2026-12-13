@@ -8,7 +8,7 @@ export default function DashboardPage() {
   const { quests, stats, addQuest, toggleQuest, deleteQuest, loading } = useGame();
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<QuestCategory>("weeding");
-  const [rewardCoins, setRewardCoins] = useState(15);
+  const [rewardCoins, setRewardCoins] = useState(150);
   const [filter, setFilter] = useState<"all" | QuestCategory>("all");
 
   const filteredQuests = quests.filter((q) => (filter === "all" ? true : q.category === filter));
@@ -71,16 +71,17 @@ export default function DashboardPage() {
             >
               <option value="weeding">🌱 제초</option>
               <option value="subjugation">⚔️ 토벌</option>
+              <option value="pest_control">🐞 방충</option>
             </select>
             <select
               value={rewardCoins}
               onChange={(e) => setRewardCoins(Number(e.target.value))}
               className="flex-1 sm:flex-none min-w-0 px-3 py-2.5 rounded-xl border-2 border-[var(--ink-border)] bg-[var(--surface-bright)] text-sm font-mono font-bold"
             >
-              <option value={10}>+10 🪙</option>
-              <option value={15}>+15 🪙</option>
-              <option value={30}>+30 🪙</option>
-              <option value={50}>+50 🪙</option>
+              <option value={100}>+100 🪙</option>
+              <option value={150}>+150 🪙</option>
+              <option value={300}>+300 🪙</option>
+              <option value={500}>+500 🪙</option>
             </select>
             <button
               type="submit"
@@ -99,6 +100,7 @@ export default function DashboardPage() {
             { key: "all", label: "전체" },
             { key: "weeding", label: "🌱 제초" },
             { key: "subjugation", label: "⚔️ 토벌" },
+            { key: "pest_control", label: "🐞 방충" },
           ] as const
         ).map((tab) => (
           <button
@@ -128,7 +130,12 @@ export default function DashboardPage() {
           </div>
         ) : (
           filteredQuests.map((quest) => {
-            const isWeeding = quest.category === "weeding";
+            const categoryBadge =
+              quest.category === "weeding"
+                ? { label: "🌱 제초", className: "bg-[var(--weeding-container)] text-[#07542C]" }
+                : quest.category === "subjugation"
+                  ? { label: "⚔️ 토벌", className: "bg-[var(--subjugation-container)] text-[#7A0D25]" }
+                  : { label: "🐞 방충", className: "bg-[#FFF3CD] text-[#7A5901]" };
             return (
               <div
                 key={quest.id}
@@ -152,13 +159,9 @@ export default function DashboardPage() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span
-                        className={`text-[11px] font-bold px-2 py-0.5 rounded-md border border-[var(--ink-border)] ${
-                          isWeeding
-                            ? "bg-[var(--weeding-container)] text-[#07542C]"
-                            : "bg-[var(--subjugation-container)] text-[#7A0D25]"
-                        }`}
+                        className={`text-[11px] font-bold px-2 py-0.5 rounded-md border border-[var(--ink-border)] ${categoryBadge.className}`}
                       >
-                        {isWeeding ? "🌱 제초" : "⚔️ 토벌"}
+                        {categoryBadge.label}
                       </span>
                       <span
                         className={`font-medium text-sm sm:text-base truncate ${
