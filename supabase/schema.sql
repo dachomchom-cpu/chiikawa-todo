@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS quests (
 CREATE TABLE IF NOT EXISTS character_stats (
   id INTEGER PRIMARY KEY DEFAULT 1,
   name TEXT NOT NULL DEFAULT '치이카와',
-  coins INTEGER NOT NULL DEFAULT 120,
+  coins INTEGER NOT NULL DEFAULT 0,
   weeding_exp INTEGER NOT NULL DEFAULT 35,
   subjugation_exp INTEGER NOT NULL DEFAULT 20,
   weeding_rank TEXT NOT NULL DEFAULT '제초 5급',
@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS purchases (
 
 -- Seed initial character stats
 INSERT INTO character_stats (id, name, coins, weeding_exp, subjugation_exp, weeding_rank, subjugation_rank)
-VALUES (1, '치이카와', 120, 35, 20, '제초 5급', '토벌 초보')
+VALUES (1, '치이카와', 0, 35, 20, '제초 5급', '토벌 초보')
 ON CONFLICT (id) DO NOTHING;
 
 -- Seed initial quests

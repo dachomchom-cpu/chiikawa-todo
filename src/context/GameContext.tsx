@@ -103,7 +103,7 @@ function saveLocalState(state: {
 }
 
 export function GameProvider({ children }: { children: React.ReactNode }) {
-  const [quests, setQuests] = useState<Quest[]>(DEFAULT_QUESTS);
+  const [quests, setQuests] = useState<Quest[]>(isSupabaseConfigured ? [] : DEFAULT_QUESTS);
   const [stats, setStats] = useState<CharacterStats>(DEFAULT_STATS);
   const [characterId, setCharacterId] = useState<CharacterId>("chiikawa");
   const [shopItems, setShopItems] = useState<RewardItem[]>(DEFAULT_SHOP_ITEMS);
