@@ -59,10 +59,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!supabase) {
       return { ok: false, message: "Supabase가 설정되지 않았습니다." };
     }
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
       return { ok: false, message: error.message };
     }
+    setSession(data.session ?? null);
+    setUser(data.user ?? null);
     return { ok: true, message: "로그인되었습니다!" };
   }, []);
 
@@ -73,6 +75,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data, error } = await supabase.auth.signUp({ email, password });
     if (error) {
       return { ok: false, message: error.message };
+    }
+    if (data.session) {
+      setSession(data.session);
+      setUser(data.user ?? null);
     }
     if (data.user && !data.session) {
       return {
