@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase/client";
+import { useAuth } from "@/context/AuthContext";
 import { CHARACTERS, type CharacterId, type CharacterStats, type Purchase, type Quest, type QuestCategory, type RewardItem } from "@/types/game";
 
 interface GameContextValue {
@@ -103,6 +104,7 @@ function saveLocalState(state: {
 }
 
 export function GameProvider({ children }: { children: React.ReactNode }) {
+  const { user, loading: authLoading } = useAuth();
   const [quests, setQuests] = useState<Quest[]>(isSupabaseConfigured ? [] : DEFAULT_QUESTS);
   const [stats, setStats] = useState<CharacterStats>(DEFAULT_STATS);
   const [characterId, setCharacterId] = useState<CharacterId>("chiikawa");
@@ -147,6 +149,17 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    if (authLoading) return;
+
+    if (!user) {
+      setQuests([]);
+      setStats((prev) => ({ ...DEFAULT_STATS, name: prev.name }));
+      setPurchases([]);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
     async function loadFromSupabase() {
       try {
         const [qRes, sRes, iRes, pRes] = await Promise.all([
@@ -168,7 +181,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     }
 
     loadFromSupabase();
-  }, []);
+  }, [user, authLoading]);
 
   useEffect(() => {
     if (supabase || loading) return;
