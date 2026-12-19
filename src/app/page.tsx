@@ -94,7 +94,7 @@ export default function DashboardPage() {
       </section>
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 overflow-x-auto">
         {(
           [
             { key: "all", label: "전체" },
@@ -107,7 +107,7 @@ export default function DashboardPage() {
             key={tab.key}
             type="button"
             onClick={() => setFilter(tab.key)}
-            className={`px-4 py-1.5 rounded-full text-sm font-medium border-2 transition-colors cursor-pointer ${
+            className={`px-3.5 py-1.5 rounded-full text-sm font-medium border-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               filter === tab.key
                 ? "bg-[var(--ink-border)] text-white border-[var(--ink-border)]"
                 : "bg-[var(--surface-bright)] border-[var(--outline-variant)] text-[var(--foreground)] hover:border-[var(--ink-border)]"
