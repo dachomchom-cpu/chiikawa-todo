@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useGame } from "@/context/GameContext";
+import { useAuth } from "@/context/AuthContext";
 import { CHARACTERS } from "@/types/game";
 
 const NAV_ITEMS = [
@@ -14,6 +15,7 @@ const NAV_ITEMS = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { stats, characterId, supabaseConnected } = useGame();
+  const { user, signOut } = useAuth();
   const currentCharacter = CHARACTERS[characterId];
 
   return (
@@ -78,6 +80,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             />
             <span>{supabaseConnected ? "Supabase 연동됨" : "로컬 프리뷰 모드"}</span>
           </div>
+          {user ? (
+            <div className="kusa-card p-3 bg-[var(--surface-bright)] space-y-2">
+              <div className="text-[11px] text-[var(--outline)] truncate" title={user.email ?? ""}>
+                {user.email}
+              </div>
+              <button
+                type="button"
+                onClick={() => signOut()}
+                className="w-full py-1.5 rounded-lg text-xs font-bold bg-[var(--surface-low)] border border-[var(--ink-border)] hover:bg-[var(--surface-container)] transition-colors cursor-pointer"
+              >
+                로그아웃
+              </button>
+            </div>
+          ) : (
+            <Link
+              href="/login"
+              className="block w-full text-center py-2.5 rounded-xl text-xs font-bold bg-[var(--primary)] text-white border-2 border-[var(--ink-border)] shadow-[0_2px_0_0_#3B2B23] hover:opacity-95 transition-opacity"
+            >
+              로그인 / 회원가입
+            </Link>
+          )}
         </div>
       </aside>
 
@@ -104,6 +127,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span className="font-mono font-bold text-sm px-2.5 py-1 rounded-full bg-[var(--secondary-container)] border-2 border-[var(--ink-border)]">
             🪙 {stats.coins}
           </span>
+          {user ? (
+            <button
+              type="button"
+              onClick={() => signOut()}
+              className="text-xs font-bold px-2.5 py-1 rounded-full bg-[var(--surface-bright)] border-2 border-[var(--ink-border)] cursor-pointer"
+            >
+              로그아웃
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              className="text-xs font-bold px-2.5 py-1 rounded-full bg-[var(--primary)] text-white border-2 border-[var(--ink-border)]"
+            >
+              로그인
+            </Link>
+          )}
         </div>
       </header>
 

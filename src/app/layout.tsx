@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Archivo, IBM_Plex_Sans_KR, Source_Code_Pro } from "next/font/google";
 import "./globals.css";
 import { GameProvider } from "@/context/GameContext";
+import { AuthProvider } from "@/context/AuthContext";
 import { AppShell } from "@/components/layout/AppShell";
 
 const archivo = Archivo({
@@ -34,9 +35,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${archivo.variable} ${ibmPlexSansKr.variable} ${sourceCodePro.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        <GameProvider>
-          <AppShell>{children}</AppShell>
-        </GameProvider>
+        <AuthProvider>
+          <GameProvider>
+            <AppShell>{children}</AppShell>
+          </GameProvider>
+        </AuthProvider>
       </body>
     </html>
   );
